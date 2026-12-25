@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Карточный стол — Олег, Аня, Дима (117×3, PNG)</title>
+  <style>
+    :root {
+      --bg: #0c0e12;
+      --panel: #151922;
+      --border: #2c3548;
+      --text: #eef2f7;
+      --muted: #93a0b8;
+      --card-w: 146px;
+      --card-h: 216px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #181d29 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background: rgba(12, 14, 18, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .draw-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-player {
+      border: 1px solid #485673;
+      background: linear-gradient(180deg, #273044, #1a202e);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-player:hover {
+      transform: translateY(-1px);
+      border-color: #7c93bf;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+    }
+
+    .pill strong { color: var(--text); }
+
+    .btn-reset {
+      background: #2b1819;
+      border: 1px solid #6b2b2e;
+      color: #ffb4b4;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover { background: #3c1f21; }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 50;
+      background: #1d2536;
+      border: 1px solid #4c628c;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .board {
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 1120px) {
+      .board { grid-template-columns: 1fr; }
+    }
+
+    .player-zone {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 420px;
+    }
+
+    .zone-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .zone-header h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .zone-counter {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .section-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .cards-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-content: flex-start;
+      min-height: 230px;
+      background: rgba(10, 13, 19, 0.55);
+      border: 1px dashed #2a3448;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .used-grid {
+      min-height: 256px;
+      background: rgba(16, 26, 22, 0.45);
+      border-color: #294638;
+    }
+
+    .card-slot {
+      width: var(--card-w);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .btn-deactivate {
+      width: 100%;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid #7f3232;
+      background: #361717;
+      color: #ffc2c2;
+      cursor: pointer;
+    }
+
+    .btn-deactivate:hover { background: #4d1e1e; }
+
+    .card-3d {
+      width: var(--card-w);
+      height: var(--card-h);
+      perspective: 900px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.42s cubic-bezier(0.22, 0.8, 0.36, 1);
+    }
+
+    .card-3d.is-flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-3d.used-face-up {
+      cursor: default;
+    }
+
+    .card-3d.used-face-up .card-inner {
+      transition: none;
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1px solid #475569;
+      background: #13161e;
+    }
+
+    .card-face img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-back {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(224, 83, 60, 0.25), transparent 58%),
+        repeating-linear-gradient(45deg, #161b26 0 8px, #1d2433 8px 16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+    }
+
+    .fallback-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: linear-gradient(180deg, #272d3b 0%, #13161e 100%);
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .fallback-num { font-size: 38px; line-height: 1; }
+    .fallback-sub { font-size: 11px; color: var(--muted); }
+
+    .btn-use {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      z-index: 3;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(30, 122, 66, 0.94);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn-use:hover { background: rgba(46, 168, 93, 0.98); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="draw-controls">
+      <button class="btn-player" data-draw="Олег">Олег</button>
+      <button class="btn-player" data-draw="Аня">Аня</button>
+      <button class="btn-player" data-draw="Дима">Дима</button>
+    </div>
+    <div class="stats">
+      <span class="pill">Уникальных: <strong>117</strong> × 3 (PNG)</span>
+      <span class="pill">В колоде: <strong id="deckCount">351</strong></span>
+      <span class="pill">Сброс: <strong id="discardCount">0</strong></span>
+      <button class="btn-reset" id="resetBtn">Сбросить / Перемешать</button>
+    </div>
+  </header>
+
+  <main class="board" id="board"></main>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PLAYERS = ["Олег", "Аня", "Дима"];
+    const UNIQUE_CARDS = 117;
+    const COPIES_PER_CARD = 3;
+    const MAX_FIELD_CARDS = 25;
+
+    const CARD_EXT = "png";
+    const CARDS_DIR = "cards";
+    const BACK_IMAGE = `${CARDS_DIR}/back.${CARD_EXT}`;
+
+    function getCardImageSrc(cardNumber) {
+      return `${CARDS_DIR}/${cardNumber}.${CARD_EXT}`;
+    }
+
+    const state = {
+      deck: [],
+      discard: [],
+      fields: { "Олег": [], "Аня": [], "Дима": [] },
+      used: { "Олег": [], "Аня": [], "Дима": [] }
+    };
+
+    let uidCounter = 1;
+    let toastTimer = null;
+
+    function showToast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function createDeck() {
+      const deck = [];
+      for (let num = 1; num <= UNIQUE_CARDS; num++) {
+        for (let copy = 1; copy <= COPIES_PER_CARD; copy++) {
+          deck.push({
+            uid: uidCounter++,
+            cardNumber: num,
+            copyIndex: copy,
+            faceUp: false
+          });
+        }
+      }
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function resetGame() {
+      uidCounter = 1;
+      state.deck = createDeck();
+      state.discard = [];
+      PLAYERS.forEach((p) => {
+        state.fields[p] = [];
+        state.used[p] = [];
+      });
+      render();
+      showToast("Колода из 351 карты перемешана заново");
+    }
+
+    function drawCard(player) {
+      if (state.fields[player].length >= MAX_FIELD_CARDS) {
+        showToast(`${player}: достигнут лимит ${MAX_FIELD_CARDS} карт на поле`);
+        return;
+      }
+      if (state.deck.length === 0) {
+        showToast("В колоде больше нет карт");
+        return;
+      }
+      const card = state.deck.pop();
+      card.faceUp = false;
+      state.fields[player].push(card);
+      render();
+    }
+
+    function toggleCard(player, uid) {
+      const card = state.fields[player].find((c) => c.uid === uid);
+      if (!card) return;
+      card.faceUp = !card.faceUp;
+      render();
+    }
+
+    function useCard(player, uid) {
+      const idx = state.fields[player].findIndex((c) => c.uid === uid);
+      if (idx === -1) return;
+      const [card] = state.fields[player].splice(idx, 1);
+      card.faceUp = true;
+      state.used[player].push(card);
+      render();
+    }
+
+    function deactivateCard(player, uid) {
+      const idx = state.used[player].findIndex((c) => c.uid === uid);
+      if (idx === -1) return;
+      const [card] = state.used[player].splice(idx, 1);
+      state.discard.push(card);
+      render();
+    }
+
+    function createCardImg(src, alt, cardNumber, showFallbackNumber) {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = alt;
+      img.loading = "lazy";
+      img.addEventListener("error", () => {
+        img.remove();
+        const fb = document.createElement("div");
+        fb.className = "fallback-label";
+        fb.innerHTML = showFallbackNumber
+          ? `<div class="fallback-num">${cardNumber}</div><div class="fallback-sub">нет ${cardNumber}.png</div>`
+          : `<div class="fallback-sub">нет back.png</div>`;
+        img.parentElement?.prepend(fb);
+      }, { once: true });
+      return img;
+    }
+
+    function buildFieldCardEl(player, card) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "card-3d" + (card.faceUp ? " is-flipped" : "");
+      wrapper.title = card.faceUp ? "Нажмите, чтобы закрыть рубашкой" : "Нажмите, чтобы перевернуть";
+      wrapper.addEventListener("click", () => toggleCard(player, card.uid));
+
+      const inner = document.createElement("div");
+      inner.className = "card-inner";
+
+      const back = document.createElement("div");
+      back.className = "card-face card-back";
+      back.appendChild(createCardImg(BACK_IMAGE, "Рубашка", card.cardNumber, false));
+
+      const front = document.createElement("div");
+      front.className = "card-face card-front";
+      front.appendChild(
+        createCardImg(
+          getCardImageSrc(card.cardNumber),
+          `Карта ${card.cardNumber}`,
+          card.cardNumber,
+          true
+        )
+      );
+
+      const useBtn = document.createElement("button");
+      useBtn.type = "button";
+      useBtn.className = "btn-use";
+      useBtn.textContent = "Использовать";
+      useBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        useCard(player, card.uid);
+      });
+      front.appendChild(useBtn);
+
+      inner.append(back, front);
+      wrapper.appendChild(inner);
+      return wrapper;
+    }
+
+    function buildUsedCardSlot(player, card) {
+      const slot = document.createElement("div");
+      slot.className = "card-slot";
+
+      const deactBtn = document.createElement("button");
+      deactBtn.type = "button";
+      deactBtn.className = "btn-deactivate";
+      deactBtn.textContent = "Деактивировать";
+      deactBtn.addEventListener("click", () => deactivateCard(player, card.uid));
+
+      const cardEl = document.createElement("div");
+      cardEl.className = "card-3d used-face-up";
+
+      const inner = document.createElement("div");
+      inner.className = "card-inner";
+
+      const back = document.createElement("div");
+      back.className = "card-face card-back";
+      back.appendChild(createCardImg(BACK_IMAGE, "Рубашка", card.cardNumber, false));
+
+      const front = document.createElement("div");
+      front.className = "card-face card-front";
+      front.appendChild(
+        createCardImg(
+          getCardImageSrc(card.cardNumber),
+          `Карта ${card.cardNumber}`,
+          card.cardNumber,
+          true
+        )
+      );
+
+      inner.append(back, front);
+      cardEl.appendChild(inner);
+      slot.append(deactBtn, cardEl);
+      return slot;
+    }
+
+    function render() {
+      document.getElementById("deckCount").textContent = state.deck.length;
+      document.getElementById("discardCount").textContent = state.discard.length;
+
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+
+      PLAYERS.forEach((player) => {
+        const zone = document.createElement("section");
+        zone.className = "player-zone";
+
+        const fieldCards = state.fields[player];
+        const usedCards = state.used[player];
+
+        zone.innerHTML = `
+          <div class="zone-header">
+            <h2>${player}</h2>
+            <span class="zone-counter">Поле: ${fieldCards.length} / ${MAX_FIELD_CARDS} · Использовано: ${usedCards.length}</span>
+          </div>
+          <div>
+            <div class="section-label">Поле игрока</div>
+            <div class="cards-grid" id="field-${player}"></div>
+          </div>
+          <div>
+            <div class="section-label">Использованные карты</div>
+            <div class="cards-grid used-grid" id="used-${player}"></div>
+          </div>
+        `;
+
+        const fieldGrid = zone.querySelector(`#field-${CSS.escape(player)}`);
+        fieldCards.forEach((card) => fieldGrid.appendChild(buildFieldCardEl(player, card)));
+
+        const usedGrid = zone.querySelector(`#used-${CSS.escape(player)}`);
+        usedCards.forEach((card) => usedGrid.appendChild(buildUsedCardSlot(player, card)));
+
+        board.appendChild(zone);
+      });
+    }
+
+    document.querySelectorAll("[data-draw]").forEach((btn) => {
+      btn.addEventListener("click", () => drawCard(btn.dataset.draw));
+    });
+    document.getElementById("resetBtn").addEventListener("click", resetGame);
+
+    resetGame();
+  </script>
+</body>
+</html>
